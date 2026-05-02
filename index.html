@@ -1,0 +1,880 @@
+<!-- Save as index.html and open in browser -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <title>Tic Tac Toe</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --primary-x: #38bdf8;
+            --primary-o: #f43f5e;
+            --accent: #818cf8;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --board-border: #334155;
+            --cell-hover: rgba(56, 189, 248, 0.1);
+            --win-bg: rgba(34, 197, 94, 0.2);
+            --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            --board-size: 500px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            overflow: hidden;
+            padding: 16px;
+        }
+
+        html {
+            height: -webkit-fill-available;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        /* --- Screens --- */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* --- Mode Selection --- */
+        h1.title {
+            font-size: 2.2rem;
+            margin-bottom: 24px;
+            text-align: center;
+            background: linear-gradient(135deg, var(--primary-x), var(--accent), var(--primary-o));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .mode-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .mode-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            border: 1px solid var(--board-border);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.03), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .mode-card:hover::before {
+            transform: translateX(100%);
+        }
+
+        .mode-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+            color: var(--primary-x);
+            font-weight: 700;
+        }
+
+        .mode-card p {
+            color: var(--text-dim);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* --- Game UI Header --- */
+        #game-header {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            padding: 16px;
+            border-radius: 20px;
+            border: 1px solid var(--board-border);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mode-indicator {
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.75rem;
+            color: var(--accent);
+            background: rgba(129, 140, 248, 0.1);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .turn-indicator {
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 120px;
+            justify-content: center;
+        }
+
+        .turn-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .turn-dot.X { background: var(--primary-x); box-shadow: 0 0 15px var(--primary-x); }
+        .turn-dot.O { background: var(--primary-o); box-shadow: 0 0 15px var(--primary-o); }
+
+        .scoreboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            text-align: center;
+        }
+
+        .score-box {
+            padding: 8px;
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .score-label { font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase; margin-bottom: 2px; font-weight: 600; }
+        .score-value { font-size: 1.2rem; font-weight: 800; }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            background: #334155;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:active { background: #475569; transform: scale(0.96); }
+        button.reset-btn { background: #7f1d1d; }
+        button.reset-btn:hover { background: #991b1b; }
+
+        /* --- Boards --- */
+        #game-board-container {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: var(--board-size);
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 12px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .cell {
+            background: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            font-weight: 800;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            overflow: hidden;
+        }
+
+        /* Hashtag Grids for Standard/FIFO */
+        .board-grid:not(.ultimate-grid) .cell:nth-child(3n+1),
+        .board-grid:not(.ultimate-grid) .cell:nth-child(3n+2) {
+            border-right: 4px solid var(--board-border);
+        }
+        .board-grid:not(.ultimate-grid) .cell:nth-child(-n+6) {
+            border-bottom: 4px solid var(--board-border);
+        }
+
+        .cell:hover:not(.occupied) {
+            background: rgba(255,255,255,0.03);
+        }
+
+        .cell.occupied { cursor: default; }
+
+        .mark-x { color: var(--primary-x); text-shadow: 0 0 20px rgba(56, 189, 248, 0.4); animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .mark-o { color: var(--primary-o); text-shadow: 0 0 20px rgba(244, 63, 94, 0.4); animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes pop {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* FIFO Numbers */
+        .fifo-num {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            font-weight: 700;
+            background: rgba(0,0,0,0.5);
+            width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 4px;
+            z-index: 5;
+        }
+
+        .mini-fifo-num {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 0.5rem;
+            color: var(--text-dim);
+            font-weight: 700;
+            background: rgba(0,0,0,0.5);
+            width: 12px; height: 12px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 3px;
+            z-index: 5;
+        }
+
+        /* Ultimate Board specific - Solid continuous big hashtag */
+        .ultimate-grid {
+            gap: 0;
+            padding: 0;
+            background: rgba(255,255,255,0.02);
+            position: relative;
+            background-image: 
+                linear-gradient(to right, transparent calc(33.33% - 4px), var(--board-border) calc(33.33% - 4px), var(--board-border) calc(33.33% + 4px), transparent calc(33.33% + 4px), transparent calc(66.66% - 4px), var(--board-border) calc(66.66% - 4px), var(--board-border) calc(66.66% + 4px), transparent calc(66.66% + 4px)),
+                linear-gradient(to bottom, transparent calc(33.33% - 4px), var(--board-border) calc(33.33% - 4px), var(--board-border) calc(33.33% + 4px), transparent calc(33.33% + 4px), transparent calc(66.66% - 4px), var(--board-border) calc(66.66% - 4px), var(--board-border) calc(66.66% + 4px), transparent calc(66.66% + 4px));
+        }
+
+        .ultimate-grid.has-forced .mini-board:not(.forced) {
+            opacity: 0.25;
+            filter: grayscale(0.5) blur(0.5px);
+            transform: scale(0.95);
+        }
+
+        .mini-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 0;
+            background: transparent;
+            padding: 12px;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .mini-cell {
+            background: transparent;
+            font-size: 1.4rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+            font-weight: 800;
+            aspect-ratio: 1/1;
+            position: relative; /* Added for FIFO numbers */
+        }
+
+        /* Mini Board Grids */
+        .mini-cell:nth-child(3n+1),
+        .mini-cell:nth-child(3n+2) {
+            border-right: 2px solid rgba(255,255,255,0.1);
+        }
+        .mini-cell:nth-child(-n+6) {
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .mini-board.forced {
+            background: rgba(129, 140, 248, 0.1);
+            box-shadow: inset 0 0 40px rgba(129, 140, 248, 0.2);
+            z-index: 20;
+            transform: scale(1.02);
+        }
+
+        .mini-board.forced .mini-cell {
+            /* Keep it clear */
+        }
+
+        .mini-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 6rem;
+            font-weight: 900;
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 14px;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: scale(0.8);
+        }
+
+        .mini-overlay.active { opacity: 1; transform: scale(1); }
+        .mini-overlay.mark-t { font-size: 4rem; color: var(--text-dim); }
+
+        /* Win Highlights */
+        .cell.win-highlight {
+            background: var(--win-bg) !important;
+            border-color: #22c55e !important;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+        }
+
+        .mini-board.win-highlight {
+            background: var(--win-bg) !important;
+            border-color: #22c55e !important;
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 500px) {
+            :root { --board-size: 100%; }
+            body { padding: 12px; }
+            h1.title { font-size: 2rem; margin-bottom: 24px; }
+            .cell { font-size: 2.8rem; border-radius: 16px; }
+            .mini-cell { font-size: 1.1rem; border-radius: 6px; }
+            .mini-overlay { font-size: 4.5rem; }
+            .score-value { font-size: 1.2rem; }
+            .mode-card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Mode Select Screen -->
+    <div id="screen-select" class="screen active">
+        <h1 class="title">Tic Tac Toe</h1>
+        <div class="mode-list">
+            <div class="mode-card" onclick="game.setMode('standard')">
+                <h3>Standard</h3>
+                <p>The classic 3x3 battle. Match 3 in any direction to claim victory.</p>
+            </div>
+            <div class="mode-card" onclick="game.setMode('fifo')">
+                <h3>FIFO (Only 3 Marks)</h3>
+                <p>The oldest mark vanishes when you place your 4th. Choose between Easy (numbers) or Hard (hidden) inside.</p>
+            </div>
+            <div class="mode-card" onclick="game.setMode('ultimate')">
+                <h3>Ultimate</h3>
+                <p>9 mini-boards in 1. Your move dictates the opponent's next board. Deep strategy required.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="screen-game" class="screen">
+        <div id="game-header">
+            <div class="header-top">
+                <div id="mode-title" class="mode-indicator">Standard</div>
+                <div class="turn-indicator">
+                    <div id="turn-dot" class="turn-dot X"></div>
+                    <span id="turn-text">Turn: X</span>
+                </div>
+            </div>
+
+            <div class="scoreboard">
+                <div class="score-box">
+                    <div class="score-label">X Wins</div>
+                    <div id="score-x" class="score-value">0</div>
+                </div>
+                <div class="score-box">
+                    <div class="score-label">Ties</div>
+                    <div id="score-t" class="score-value">0</div>
+                </div>
+                <div class="score-box">
+                    <div class="score-label">O Wins</div>
+                    <div id="score-o" class="score-value">0</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button onclick="game.newRound()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 21v-5h5"></path></svg>
+                    New Round
+                </button>
+                <button id="fifo-diff-btn" onclick="game.toggleFifoDifficulty()" style="display: none;">
+                    Difficulty: Easy
+                </button>
+                <button onclick="game.changeMode()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 4 4-4 4"></path><path d="M20 8H4v12"></path></svg>
+                    Mode
+                </button>
+                <button class="reset-btn" onclick="game.hardReset()">
+                    Reset App
+                </button>
+            </div>
+        </div>
+
+        <div id="game-board-container">
+            <!-- Board injected via JS -->
+        </div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'ttt_meta_scores_v2';
+
+    class TicTacToe {
+        constructor() {
+            this.state = {
+                mode: null,
+                currentPlayer: 'X',
+                firstPlayer: 'X',
+                gameOver: false,
+                fifoDifficulty: 'easy',
+                ultimateDifficulty: 'easy', // 'easy', 'hard', 'impossible'
+                board: Array(9).fill(null),
+                fifoQueues: { X: [], O: [] },
+                ultimate: {
+                    boards: Array(9).fill(null).map(() => Array(9).fill(null)),
+                    queues: Array(9).fill(null).map(() => ({ X: [], O: [] })), // FIFO for mini-boards
+                    miniStatus: Array(9).fill(null),
+                    forced: null
+                },
+                scores: {
+                    standard: { X: 0, O: 0, T: 0 },
+                    fifo: { X: 0, O: 0, T: 0 },
+                    ultimate: { X: 0, O: 0, T: 0 }
+                }
+            };
+
+            this.loadScores();
+        }
+
+        loadScores() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    // Merge to ensure new modes are initialized
+                    this.state.scores = { ...this.state.scores, ...parsed };
+                } catch (e) { console.error("Score load failed", e); }
+            }
+        }
+
+        saveScores() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state.scores));
+        }
+
+        setMode(mode) {
+            this.state.mode = mode;
+            this.state.firstPlayer = 'X'; // Reset starter when switching modes
+            this.resetBoardState();
+            
+            document.getElementById('screen-select').classList.remove('active');
+            document.getElementById('screen-game').classList.add('active');
+            
+            let displayTitle = mode.toUpperCase();
+            document.getElementById('mode-title').innerText = displayTitle;
+
+            const diffBtn = document.getElementById('fifo-diff-btn');
+            if (mode === 'fifo' || mode === 'ultimate') {
+                diffBtn.style.display = 'flex';
+                this.updateDiffBtnUI();
+            } else {
+                diffBtn.style.display = 'none';
+            }
+            
+            this.renderScores();
+            this.initBoardUI();
+            this.updateTurnUI();
+        }
+
+        resetBoardState() {
+            this.state.gameOver = false;
+            this.state.currentPlayer = this.state.firstPlayer;
+            this.state.board = Array(9).fill(null);
+            this.state.fifoQueues = { X: [], O: [] };
+            this.state.ultimate = {
+                boards: Array(9).fill(null).map(() => Array(9).fill(null)),
+                queues: Array(9).fill(null).map(() => ({ X: [], O: [] })),
+                miniStatus: Array(9).fill(null),
+                forced: null
+            };
+        }
+
+        newRound() {
+            this.resetBoardState();
+            this.initBoardUI();
+            this.updateTurnUI();
+        }
+
+        changeMode() {
+            document.getElementById('screen-game').classList.remove('active');
+            document.getElementById('screen-select').classList.add('active');
+        }
+
+        toggleFifoDifficulty() {
+            if (this.state.mode === 'fifo') {
+                this.state.fifoDifficulty = this.state.fifoDifficulty === 'easy' ? 'hard' : 'easy';
+            } else if (this.state.mode === 'ultimate') {
+                const order = ['easy', 'hard', 'impossible'];
+                const currentIdx = order.indexOf(this.state.ultimateDifficulty);
+                this.state.ultimateDifficulty = order[(currentIdx + 1) % 3];
+            }
+            this.updateDiffBtnUI();
+            if (this.state.mode === 'fifo') this.updateStandardUI();
+            if (this.state.mode === 'ultimate') this.updateUltimateUI();
+        }
+
+        updateDiffBtnUI() {
+            const btn = document.getElementById('fifo-diff-btn');
+            const diffValue = this.state.mode === 'fifo' ? this.state.fifoDifficulty : this.state.ultimateDifficulty;
+            const diff = diffValue.charAt(0).toUpperCase() + diffValue.slice(1);
+            btn.innerText = `Difficulty: ${diff}`;
+        }
+
+        hardReset() {
+            if (confirm("Clear all scores and history?")) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        updateTurnUI() {
+            const dot = document.getElementById('turn-dot');
+            const text = document.getElementById('turn-text');
+            dot.className = `turn-dot ${this.state.currentPlayer}`;
+            text.innerText = `Turn: ${this.state.currentPlayer}`;
+        }
+
+        renderScores() {
+            if (!this.state.mode) return;
+            const s = this.state.scores[this.state.mode];
+            document.getElementById('score-x').innerText = s.X;
+            document.getElementById('score-o').innerText = s.O;
+            document.getElementById('score-t').innerText = s.T;
+        }
+
+        initBoardUI() {
+            const container = document.getElementById('game-board-container');
+            container.innerHTML = '';
+            
+            if (this.state.mode === 'ultimate') {
+                const grid = document.createElement('div');
+                grid.className = 'board-grid ultimate-grid';
+                for (let i = 0; i < 9; i++) {
+                    const mini = document.createElement('div');
+                    mini.className = 'mini-board';
+                    mini.id = `mini-${i}`;
+                    
+                    for (let j = 0; j < 9; j++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'mini-cell';
+                        cell.onclick = () => this.handleUltimateClick(i, j);
+                        mini.appendChild(cell);
+                    }
+
+                    const overlay = document.createElement('div');
+                    overlay.className = 'mini-overlay';
+                    overlay.id = `overlay-${i}`;
+                    mini.appendChild(overlay);
+
+                    grid.appendChild(mini);
+                }
+                container.appendChild(grid);
+            } else {
+                const grid = document.createElement('div');
+                grid.className = 'board-grid';
+                for (let i = 0; i < 9; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${i}`;
+                    cell.onclick = () => this.handleStandardClick(i);
+                    grid.appendChild(cell);
+                }
+                container.appendChild(grid);
+            }
+        }
+
+        handleStandardClick(idx) {
+            if (this.state.gameOver || this.state.board[idx]) return;
+
+            const player = this.state.currentPlayer;
+            const isFifo = this.state.mode === 'fifo';
+            
+            if (isFifo) {
+                this.state.board[idx] = player;
+                this.state.fifoQueues[player].push(idx);
+                
+                if (this.state.fifoQueues[player].length > 3) {
+                    const oldIdx = this.state.fifoQueues[player].shift();
+                    this.state.board[oldIdx] = null;
+                }
+            } else {
+                this.state.board[idx] = player;
+            }
+
+            this.updateStandardUI();
+            this.checkStandardWin();
+
+            if (!this.state.gameOver) {
+                this.state.currentPlayer = player === 'X' ? 'O' : 'X';
+                this.updateTurnUI();
+            }
+        }
+
+        updateStandardUI() {
+            for (let i = 0; i < 9; i++) {
+                const cell = document.getElementById(`cell-${i}`);
+                const mark = this.state.board[i];
+                cell.innerHTML = '';
+                cell.className = 'cell' + (mark ? ' occupied' : '');
+                
+                if (mark) {
+                    const span = document.createElement('span');
+                    span.className = `mark-${mark.toLowerCase()}`;
+                    span.innerText = mark;
+                    cell.appendChild(span);
+
+                    if (this.state.mode === 'fifo' && this.state.fifoDifficulty === 'easy') {
+                        const q = this.state.fifoQueues[mark];
+                        const pos = q.indexOf(i);
+                        const num = document.createElement('div');
+                        num.className = 'fifo-num';
+                        num.innerText = (pos + 1);
+                        cell.appendChild(num);
+                    }
+                }
+            }
+        }
+
+        checkStandardWin() {
+            const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let line of lines) {
+                const [a, b, c] = line;
+                if (this.state.board[a] && this.state.board[a] === this.state.board[b] && this.state.board[a] === this.state.board[c]) {
+                    this.endGame(this.state.board[a], line);
+                    return;
+                }
+            }
+            if (this.state.mode !== 'fifo' && !this.state.board.includes(null)) {
+                this.endGame('T');
+            }
+        }
+
+        handleUltimateClick(bigIdx, miniIdx) {
+            if (this.state.gameOver) return;
+            if (this.state.ultimate.forced !== null && this.state.ultimate.forced !== bigIdx) return;
+            if (this.state.ultimate.boards[bigIdx][miniIdx] || this.state.ultimate.miniStatus[bigIdx]) return;
+
+            const player = this.state.currentPlayer;
+            const isFifo = this.state.ultimateDifficulty !== 'easy';
+
+            if (isFifo) {
+                this.state.ultimate.boards[bigIdx][miniIdx] = player;
+                this.state.ultimate.queues[bigIdx][player].push(miniIdx);
+                
+                if (this.state.ultimate.queues[bigIdx][player].length > 3) {
+                    const oldMiniIdx = this.state.ultimate.queues[bigIdx][player].shift();
+                    this.state.ultimate.boards[bigIdx][oldMiniIdx] = null;
+                }
+            } else {
+                this.state.ultimate.boards[bigIdx][miniIdx] = player;
+            }
+            
+            this.checkMiniWin(bigIdx);
+            this.checkBigWin();
+
+            if (this.state.gameOver) return;
+
+            const nextForced = miniIdx;
+            const targetBoardFull = !this.state.ultimate.boards[nextForced].includes(null);
+            if (this.state.ultimate.miniStatus[nextForced] || targetBoardFull) {
+                this.state.ultimate.forced = null;
+            } else {
+                this.state.ultimate.forced = nextForced;
+            }
+
+            this.state.currentPlayer = player === 'X' ? 'O' : 'X';
+            this.updateTurnUI();
+            this.updateUltimateUI();
+        }
+
+        checkMiniWin(bigIdx) {
+            const b = this.state.ultimate.boards[bigIdx];
+            const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let line of lines) {
+                const [a, b_, c] = line;
+                if (b[a] && b[a] === b[b_] && b[a] === b[c]) {
+                    this.state.ultimate.miniStatus[bigIdx] = b[a];
+                    return;
+                }
+            }
+            if (!b.includes(null)) this.state.ultimate.miniStatus[bigIdx] = 'T';
+        }
+
+        checkBigWin() {
+            const s = this.state.ultimate.miniStatus;
+            const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let line of lines) {
+                const [a, b, c] = line;
+                if (s[a] && s[a] !== 'T' && s[a] === s[b] && s[a] === s[c]) {
+                    this.endGame(s[a], line);
+                    return;
+                }
+            }
+            if (s.every(x => x !== null)) this.endGame('T');
+        }
+
+        updateUltimateUI() {
+            const grid = document.querySelector('.ultimate-grid');
+            if (grid) {
+                if (this.state.ultimate.forced !== null) grid.classList.add('has-forced');
+                else grid.classList.remove('has-forced');
+            }
+
+            for (let i = 0; i < 9; i++) {
+                const miniBoard = document.getElementById(`mini-${i}`);
+                const status = this.state.ultimate.miniStatus[i];
+                miniBoard.className = 'mini-board' + (this.state.ultimate.forced === i ? ' forced' : '');
+                
+                const cells = miniBoard.getElementsByClassName('mini-cell');
+                for (let j = 0; j < 9; j++) {
+                    const mark = this.state.ultimate.boards[i][j];
+                    cells[j].innerHTML = '';
+                    
+                    if (mark) {
+                        const span = document.createElement('span');
+                        span.className = `mark-${mark.toLowerCase()}`;
+                        span.innerText = mark;
+                        cells[j].appendChild(span);
+
+                        if (this.state.ultimateDifficulty === 'hard') {
+                            const q = this.state.ultimate.queues[i][mark];
+                            const pos = q.indexOf(j);
+                            const num = document.createElement('div');
+                            num.className = 'mini-fifo-num';
+                            num.innerText = (pos + 1);
+                            cells[j].appendChild(num);
+                        }
+                    }
+                }
+
+                const overlay = document.getElementById(`overlay-${i}`);
+                if (status) {
+                    overlay.innerText = status;
+                    overlay.className = `mini-overlay active mark-${status.toLowerCase()}`;
+                } else {
+                    overlay.className = 'mini-overlay';
+                }
+            }
+        }
+
+        endGame(winner, winLine = null) {
+            this.state.gameOver = true;
+            this.state.scores[this.state.mode][winner]++;
+            
+            // Winner of previous game starts the new game
+            if (winner !== 'T') {
+                this.state.firstPlayer = winner;
+            }
+
+            this.saveScores();
+            this.renderScores();
+
+            document.getElementById('turn-text').innerText = winner === 'T' ? "Tie Game!" : `${winner} Wins!`;
+            if (winLine) this.highlightWin(winLine);
+            if (this.state.mode === 'ultimate') this.updateUltimateUI();
+            else this.updateStandardUI();
+        }
+
+        highlightWin(line) {
+            const prefix = this.state.mode === 'ultimate' ? 'mini-' : 'cell-';
+            line.forEach(idx => document.getElementById(prefix + idx).classList.add('win-highlight'));
+        }
+    }
+
+    const game = new TicTacToe();
+</script>
+
+</body>
+</html>
