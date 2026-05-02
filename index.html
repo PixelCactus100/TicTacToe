@@ -244,13 +244,19 @@
             position: relative;
         }
 
+        /* Hashtag Grids - Solid continuous for all modes */
         .board-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             grid-template-rows: repeat(3, 1fr);
-            gap: 12px;
+            gap: 0;
             width: 100%;
             height: 100%;
+            position: relative;
+            background-image: 
+                linear-gradient(to right, transparent calc(33.33% - 3px), var(--board-border) calc(33.33% - 3px), var(--board-border) calc(33.33% + 3px), transparent calc(33.33% + 3px), transparent calc(66.66% - 3px), var(--board-border) calc(66.66% - 3px), var(--board-border) calc(66.66% + 3px), transparent calc(66.66% + 3px)),
+                linear-gradient(to bottom, transparent calc(33.33% - 3px), var(--board-border) calc(33.33% - 3px), var(--board-border) calc(33.33% + 3px), transparent calc(33.33% + 4px), transparent calc(66.66% - 3px), var(--board-border) calc(66.66% - 3px), var(--board-border) calc(66.66% + 3px), transparent calc(66.66% + 3px));
+            background-repeat: no-repeat;
         }
 
         .cell {
@@ -264,15 +270,6 @@
             position: relative;
             transition: all 0.2s;
             overflow: hidden;
-        }
-
-        /* Hashtag Grids for Standard/FIFO */
-        .board-grid:not(.ultimate-grid) .cell:nth-child(3n+1),
-        .board-grid:not(.ultimate-grid) .cell:nth-child(3n+2) {
-            border-right: 4px solid var(--board-border);
-        }
-        .board-grid:not(.ultimate-grid) .cell:nth-child(-n+6) {
-            border-bottom: 4px solid var(--board-border);
         }
 
         .cell:hover:not(.occupied) {
@@ -318,12 +315,9 @@
             z-index: 5;
         }
 
-        /* Ultimate Board specific - Solid continuous big hashtag */
         .ultimate-grid {
-            gap: 0;
-            padding: 0;
-            background: rgba(255,255,255,0.02);
-            position: relative;
+            background-color: rgba(255,255,255,0.02);
+            /* Ensure the ultimate grid uses the extra bold 8px lines */
             background-image: 
                 linear-gradient(to right, transparent calc(33.33% - 4px), var(--board-border) calc(33.33% - 4px), var(--board-border) calc(33.33% + 4px), transparent calc(33.33% + 4px), transparent calc(66.66% - 4px), var(--board-border) calc(66.66% - 4px), var(--board-border) calc(66.66% + 4px), transparent calc(66.66% + 4px)),
                 linear-gradient(to bottom, transparent calc(33.33% - 4px), var(--board-border) calc(33.33% - 4px), var(--board-border) calc(33.33% + 4px), transparent calc(33.33% + 4px), transparent calc(66.66% - 4px), var(--board-border) calc(66.66% - 4px), var(--board-border) calc(66.66% + 4px), transparent calc(66.66% + 4px));
